@@ -185,3 +185,17 @@ def test_request_json_refuses_cross_origin_redirect_without_contacting_target():
 def test_request_json_rejects_credentialed_or_nonlocal_request_shapes(base, path):
     with pytest.raises(strict_proof.ProofError):
         strict_proof.request_json(base, path)
+
+def test_find_job_requires_exact_target_identity_and_ignores_unrelated_ids():
+    target = valid_job()
+    unrelated = dict(valid_job())
+    unrelated["id"] = "target-job-suffix"
+    assert find_job({"jobs": [unrelated, target]}, "target-job") is target
+    with pytest.raises(ProofError):
+        find_job({"jobs": [unrelated]}, "target-job")
+
+
+def test_completed_role_chain_rejects_reordered_events():
+    job = valid_job()
+    job["events"] = list(reversed(job["events"]))
+    assert completed_role_chain(job) is False
